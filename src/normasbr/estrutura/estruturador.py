@@ -357,14 +357,29 @@ def estruturar(segmentos: list[Segmento], leniente: bool = False) -> list[Normat
     """Monta a árvore hierárquica das normativas a partir dos segmentos.
 
     Args:
-        segmentos: saída do :class:`~normasbr.segmentacao.segmentador.Segmentador`.
+        segmentos: saída do `Segmentador`.
         leniente: quando ``True``, ignora segmentos que não puderem ser
             encaixados; quando ``False``, levanta
-            :class:`normasbr.erros.EstruturacaoInvalida`.
+            `EstruturacaoInvalida`.
 
     Returns:
-        Uma :class:`~normasbr.estrutura.modelo.Normativa` por título de
-        normativa encontrado, sem as que ficaram sem filhos.
+        Uma `Normativa` por título encontrado, sem as que ficaram sem filhos.
+
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.<br>§ 1º Com parágrafo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> segmentos = normasbr.Segmentador().segmentar(
+        ...     normasbr.extrair_blocos(bruta)
+        ... )
+        >>> normas = normasbr.estruturar(segmentos, leniente=True)
+        >>> [(filho.tipo, filho.id) for filho in normas[0].filhos]
+        [('artigo', '1')]
+        >>> [filho.tipo for filho in normas[0].filhos[0].filhos]
+        ['paragrafo']
     """
     stack: list[ElementoIntermediario] = []
     normativas: list[Normativa] = []

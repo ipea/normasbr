@@ -435,7 +435,7 @@ class Segmentador:
 
     As regras e heurísticas padrão podem ser substituídas para casos
     específicos; as listas recebidas são copiadas, então alterar
-    :data:`REGRAS_PADRAO` depois de criar o segmentador não afeta a instância.
+    `REGRAS_PADRAO` depois de criar o segmentador não afeta a instância.
     """
 
     def __init__(

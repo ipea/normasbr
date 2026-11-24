@@ -1,0 +1,67 @@
+site_name: normasbr
+site_description: Extração, segmentação e estruturação de normativas brasileiras
+site_url: https://ipea.github.io/normasbr/
+repo_url: https://github.com/ipea/normasbr
+repo_name: ipea/normasbr
+edit_uri: edit/main/docs/
+docs_dir: docs
+exclude_docs: |
+  internos/
+  relatorio.md
+
+theme:
+  name: material
+  language: pt-BR
+  logo: assets/logo.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: Modo escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Modo claro
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+
+plugins:
+  - search:
+      lang: pt
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_toc_entry: false
+            separate_signature: true
+            show_signature_annotations: true
+            filters: ["!^_"]
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - toc:
+      permalink: true
+
+nav:
+  - Início: index.md
+  - Conceitos:
+      - Pipeline: conceitos/pipeline.md
+      - Modelo de dados: conceitos/modelo.md
+  - Guia:
+      - Biblioteca: guia/biblioteca.md
+      - Linha de comando: guia/cli.md
+  - Referência da API: referencia/api.md

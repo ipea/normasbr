@@ -17,7 +17,22 @@ from normasbr.estrutura.modelo import (
 
 
 def gerar_texto(elem: Elemento) -> list[str]:
-    """Renderiza um único elemento como linhas de texto."""
+    """Renderiza um único elemento como linhas de texto.
+
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> segmentos = normasbr.Segmentador().segmentar(
+        ...     normasbr.extrair_blocos(bruta)
+        ... )
+        >>> normas = normasbr.estruturar(segmentos)
+        >>> normasbr.gerar_texto(normas[0])
+        ['Normativa: LEI Nº 1, DE 2024', 'Ementa: Dispõe sobre o exemplo.', '']
+    """
     match elem:
         case Normativa(nome=nome, ementa=ementas):
             ementas = [e.texto for e in ementas if e.efetivo]
@@ -49,10 +64,22 @@ def procurar_dispositivos(
     """Percorre a árvore e devolve a pilha até cada dispositivo do tipo pedido.
 
     Cada item produzido é o caminho ``[norma, ..., dispositivo]``, útil para
-    montar o contexto textual do dispositivo:
+    montar o contexto textual do dispositivo.
 
-    >>> for pilha in normasbr.procurar_dispositivos(normas, "artigo"):
-    ...     print(normasbr.gerar_visualizacao_textual(pilha))
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.<br>§ 1º Com parágrafo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> segmentos = normasbr.Segmentador().segmentar(
+        ...     normasbr.extrair_blocos(bruta)
+        ... )
+        >>> normas = normasbr.estruturar(segmentos)
+        >>> pilhas = list(normasbr.procurar_dispositivos(normas, "artigo"))
+        >>> pilhas[0][-1].texto
+        'Art. 1º Cria o exemplo.'
     """
     pendentes: list[list[ElementoIntermediario]] = [
         [norma, f]
@@ -81,7 +108,26 @@ def procurar_dispositivos(
 
 
 def gerar_visualizacao_textual(pilha: Sequence[ElementoIntermediario]) -> str:
-    """Renderiza a pilha de uma normativa/dispositivo como texto legível."""
+    """Renderiza a pilha de uma normativa/dispositivo como texto legível.
+
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.<br>§ 1º Com parágrafo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> segmentos = normasbr.Segmentador().segmentar(
+        ...     normasbr.extrair_blocos(bruta)
+        ... )
+        >>> normas = normasbr.estruturar(segmentos)
+        >>> pilha = next(normasbr.procurar_dispositivos(normas, "artigo"))
+        >>> texto = normasbr.gerar_visualizacao_textual(pilha)
+        >>> texto.splitlines()[0]
+        'Normativa: LEI Nº 1, DE 2024'
+        >>> texto.splitlines()[3]
+        'Art. 1º Cria o exemplo.'
+    """
     res = [linha for elem in pilha for linha in gerar_texto(elem)]
 
     pendentes = pilha[-1].filhos[::-1]

@@ -55,6 +55,10 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.15.9",
 ]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.26",
+]
 
 [tool.pytest.ini_options]
 addopts = "--cov=normasbr --cov-report=term-missing"

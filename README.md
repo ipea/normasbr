@@ -4,31 +4,47 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](./pyproject.toml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![CI](https://github.com/ipea/normasbr/workflows/CI/badge.svg)](https://github.com/ipea/normasbr/actions)
+[![Docs](https://github.com/ipea/normasbr/actions/workflows/docs.yml/badge.svg)](https://ipea.github.io/normasbr/)
 [![PyPi Latest Release](https://img.shields.io/pypi/v/normasbr.svg)](https://pypi.org/project/normasbr)
 [![Downloads](https://static.pepy.tech/badge/normasbr)](https://pepy.tech/project/normasbr)
-[![readthedocs Python](https://app.readthedocs.org/projects/normasbr/badge)](https://normasbr.readthedocs.io)
 
-> ⚠️ **ATENÇÃO** ⚠️: Biblioteca ainda em estágio muito experimental, e sem garantias de retrocompatibilidade entre as versões.
+> ⚠️ **ATENÇÃO** ⚠️: Biblioteca ainda em estágio experimental, sem garantias de
+> retrocompatibilidade entre as versões. Fixe a versão no seu projeto.
 
-**normasbr** é uma biblioteca Python que extrai, segmenta e estrutura normativas brasileiras (leis, decretos, portarias, instruções normativas, etc.)
-a partir de HTML, PDF, DOCX ou TXT, convertendo textos brutos em documentos estruturados (YML), com a hierarquia completa de dispositivos
-(norma > agrupadores > artigos > incisos > alíneas > itens).
+**normasbr** extrai, segmenta e estrutura normativas brasileiras (leis, decretos,
+portarias, resoluções, instruções normativas) a partir de HTML, PDF, DOCX, TXT ou
+URL. A saída é uma árvore em YAML/JSON com a hierarquia completa de dispositivos:
+norma > agrupadores > artigos > parágrafos > incisos > alíneas > itens.
 
-O processamento é determinístico, usando heurísticas e expressões regulares baseadas em documentos normativos diversos.
-A normativa estruturada permite uso facilitado nas mais diversas análises, como classificação e agrupamento de dispositivos, uso em sistemas de busca e RAGs e análise textual de normas.
+O processamento é determinístico, usando heurísticas e expressões regulares
+baseadas em um corpus diverso de normativas. O resultado é adequado para
+classificação, busca, RAG e análise textual de normas.
 
-## Pipeline
+## Processamento
 
-```
-ingerir -> segmentar -> estruturar
-```
+As etapas do processamento são:
 
 1. **Ingestão**: normaliza HTML/PDF/DOCX/TXT para um HTML canônico;
 2. **Segmentação**: extrai blocos de texto e classifica cada segmento
    (artigo, parágrafo, inciso, ementa, preâmbulo, bloco de alteração etc.);
 3. **Estruturação**: monta a árvore hierárquica da normativa a partir dos segmentos;
 
-Exemplo de resultado da estruturação:
+### Formatos aceitos de entrada
+
+| Formato | Extensão              |
+| ------- | --------------------- |
+| HTML    | `.html`, `.htm`       |
+| PDF     | `.pdf`                |
+| DOCX    | `.docx`               |
+| Texto   | `.txt`                |
+| URL     | `http://`, `https://` |
+
+Arquivos com extensão desconhecida são ignorados com aviso em diretórios e
+levantam `EntradaInvalida` quando passados individualmente.
+
+### Exemplo de resultado estruturado
+
+Cada item da lista sob a chave `normas`:
 
 ```yaml
 - classe: norma
@@ -78,49 +94,92 @@ Exemplo de resultado da estruturação:
 
 ## Instalação
 
-A última versão pode ser instalada com o [uv](https://docs.astral.sh/uv/):
+Com [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv add normasbr # Usando como biblioteca
-uv tool install normasbr # Usando como utilitário de linha de comando
+uv add normasbr           # como biblioteca
+uv tool install normasbr  # como comando de linha
 ```
 
-Ou diretamente do repositório:
+Com pip:
+
+```bash
+pip install normasbr
+```
+
+Direto do repositório:
 
 ```bash
 uv pip install git+https://github.com/ipea/normasbr
 ```
 
-## Exemplo de uso
-
-### Biblioteca:
+## Exemplos de Uso
 
 ```python
 import normasbr
 
-for bruta in normasbr.despachar_ingestao("data/DEL5452.htm"):
-    segmentos = normasbr.Segmentador().segmentar(normasbr.extrair_blocos(bruta))
-    normas = normasbr.estruturar(segmentos, leniente=True)
+normas = normasbr.processar("lei.html")
 
-print(normasbr.formatar_normativas_yml(normas))
+print(normas[0].nome)
+for pilha in normasbr.procurar_dispositivos(normas, "artigo"):
+    print(normasbr.gerar_visualizacao_textual(pilha))
 ```
 
-### CLI:
+`processar` aceita arquivo, diretório ou URL e executa todo o pipeline. Para
+gravar a saída:
+
+```python
+from pathlib import Path
+
+Path("normas.yml").write_text(
+    normasbr.formatar_normativas_yml(normas), encoding="utf-8"
+)
+```
+
+E para reler:
+
+```python
+normas = normasbr.carregar_normativas("normas.yml")
+```
+
+## Linha de comando
 
 ```bash
-normasbr ingerir data/DEL5452.htm
-normasbr segmentar data/docs
-normasbr estruturar data/docs -o normas.yml
-normasbr diff_seg snapshot.jsonl novo.jsonl
-normasbr classificar_macrodim normas.yml saida.parquet
+normasbr estruturar caminho/para/lei.html -o normas.yml
+normasbr estruturar caminho/para/pasta/ -o normas.yml
+normasbr segmentar caminho/para/lei.pdf
+
+# compara dois snapshots da segmentação (uso interno)
+normasbr segmentar pasta/ > antes.txt
+normasbr segmentar pasta/ > depois.txt
+normasbr diff_seg antes.txt depois.txt --janela 2
+```
+
+## Documentação
+
+A documentação completa está em **<https://ipea.github.io/normasbr/>**:
+
+- [Início](https://ipea.github.io/normasbr/)
+- [Pipeline](https://ipea.github.io/normasbr/conceitos/pipeline/)
+- [Modelo de dados](https://ipea.github.io/normasbr/conceitos/modelo/)
+- [Uso como biblioteca](https://ipea.github.io/normasbr/guia/biblioteca/)
+- [Referência da API](https://ipea.github.io/normasbr/referencia/api/)
+
+## Desenvolvimento
+
+```bash
+make setup       # cria o venv e instala as dependências
+make check       # lint (ruff + basedpyright) + testes (pytest)
+make format      # formata o código
+make docs        # serve a documentação localmente
 ```
 
 ## Ideias futuras
 
-- [ ] Documentação da biblioteca;
-- [ ] Simplificação de uso dos componentes da biblioteca;
+- [x] Documentação da biblioteca;
+- [x] Simplificação de uso dos componentes da biblioteca;
 - [ ] Melhorias nos tratamentos de preâmbulo e ementa;
-- [ ] Melhorias no utilitário de classificação de normativas (ex: uso de cache e remoção da dependência do DuckDB);
+- [x] Melhorias no utilitário de classificação de normativas (ex: uso de cache e remoção da dependência do DuckDB);
 - [ ] Rearquitetura das heurísticas para maior legibilidade e mantenabilidade;
 - [ ] Reescrita dos trechos feitos por LLM;
 - [ ] Criação de uma heurística para identificar anomalias e pontual a qualidade da estruturação;
@@ -130,19 +189,11 @@ normasbr classificar_macrodim normas.yml saida.parquet
 - [ ] Identificação de referências;
 - [ ] Ids/Hashes estruturais;
 
-## Desenvolvimento
-
-```bash
-make setup   # cria o venv e instala as dependências
-make check   # lint (ruff) + testes (pytest)
-make format  # formata o código
-```
-
 ## Referências usadas na modelagem
 
 - [Glossário e técnica legislativa do Congresso Nacional](https://www.congressonacional.leg.br/legislacao-e-publicacoes/glossario-tecnica-legislativa)
 
 ## Nota <a href="https://www.ipea.gov.br"><img src="./assets/ipea_logo.png" alt="Ipea" align="right" width="300"/></a>
 
-**normasbr** é desenvolvido por uma equipe de pesquisadores do Instituto de Pesquisa
-Econômica Aplicada (Ipea).
+**normasbr** é desenvolvido por uma equipe de pesquisadores do Instituto de
+Pesquisa Econômica Aplicada (Ipea).

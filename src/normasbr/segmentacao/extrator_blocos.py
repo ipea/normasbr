@@ -187,6 +187,16 @@ def extrair_blocos(normativa_bruta: NormativaBruta) -> list[Bloco]:
 
     Corrige antes os fechamentos de tags inline que quebram o parser em HTMLs
     malformados, comuns nas páginas do Planalto.
+
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> [bloco.texto for bloco in normasbr.extrair_blocos(bruta)]
+        ['LEI Nº 1, DE 2024', 'Dispõe sobre o exemplo.', 'Art. 1º Cria o exemplo.']
     """
     doc_html = _corrigir_html_blocos(normativa_bruta.texto)
 

@@ -1,20 +1,6 @@
-"""NormasBR: extração, segmentação e estruturação de normativas brasileiras.
+"""Extração, segmentação e estruturação de normativas brasileiras.
 
-Pipeline: ingestão (HTML/PDF/DOCX/TXT) > extração de blocos > segmentação >
-estruturação > serialização (YML/JSON) > classificação.
-
-Exemplo de uso da biblioteca:
-
-    >>> import normasbr
-    >>> normas = normasbr.processar("lei.htm")
-    >>> normas[0].nome
-
-O pipeline também pode ser usado etapa por etapa:
-
-    >>> brutas = normasbr.despachar_ingestao("lei.htm")
-    >>> blocos = normasbr.extrair_blocos(brutas[0])
-    >>> segmentos = normasbr.Segmentador().segmentar(blocos)
-    >>> normas = normasbr.estruturar(segmentos, leniente=True)
+Documentação e exemplos: https://ipea.github.io/normasbr/
 """
 
 from importlib.metadata import PackageNotFoundError, version

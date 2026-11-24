@@ -18,22 +18,33 @@ def processar(
     """Ingere, segmenta e estrutura uma normativa ou um diretório de normativas.
 
     Aceita URL, arquivo HTML/PDF/DOCX/TXT ou diretório. É o caminho recomendado
-    para uso como biblioteca:
+    para uso como biblioteca.
 
-    >>> import normasbr
-    >>> normas = normasbr.processar("lei.html")
-    >>> normas[0].nome
-    'LEI Nº 14.133, DE 1º DE ABRIL DE 2021'
+    Examples:
+        O conversor de ``.txt`` coloca cada linha em um ``<p>``:
+
+        >>> import tempfile, normasbr
+        >>> from pathlib import Path
+        >>> texto = \"\"\"LEI Nº 1, DE 2024
+        ... Dispõe sobre o exemplo.
+        ... Art. 1º Cria o exemplo.
+        ... § 1º Com parágrafo.\"\"\"
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     arquivo = Path(tmp, "lei.txt")
+        ...     _ = arquivo.write_text(texto, encoding="utf-8")
+        ...     normas = normasbr.processar(arquivo)
+        >>> normas[0].filhos[0].filhos[0].texto
+        '§ 1º Com parágrafo.'
 
     Args:
         entrada: URL ou caminho de arquivo/diretório.
         leniente: quando ``True``, segmentos que não puderem ser encaixados são
             ignorados; quando ``False``, levanta
-            :class:`normasbr.erros.EstruturacaoInvalida`.
+            `EstruturacaoInvalida`.
         progresso: exibe a barra de progresso da ingestão.
 
     Returns:
-        Lista de :class:`~normasbr.estrutura.modelo.Normativa` não vazias.
+        Lista de `Normativa` não vazias.
     """
     segmentador = Segmentador()
     normas: list[Normativa] = []

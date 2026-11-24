@@ -12,7 +12,7 @@ def carregar_normativas(caminho: str | Path) -> list[Normativa]:
     """Lê normativas estruturadas de um arquivo YAML ou JSON.
 
     Aceita tanto o objeto ``{"normas": [...]}`` gerado por
-    :func:`formatar_normativas_yml`/:func:`formatar_normativas_json` quanto uma
+    `formatar_normativas_yml`/`formatar_normativas_json` quanto uma
     lista de normativas na raiz.
 
     Args:
@@ -97,8 +97,20 @@ def gerar_dicionario_norma(normas: list[Normativa]) -> dict[str, list[Any]]:
     return {"normas": [ordenar_recursivo(n.model_dump()) for n in normas]}
 
 
-def formatar_normativas_json(normas: list[Normativa]):
-    """Serializa as normativas como JSON indentado, com ``{"normas": [...]}``."""
+def formatar_normativas_json(normas: list[Normativa]) -> str:
+    """Serializa as normativas como JSON indentado, com ``{"normas": [...]}``.
+
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.<br>§ 1º Com parágrafo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> normas = normasbr.estruturar(normasbr.Segmentador().segmentar(normasbr.extrair_blocos(bruta)))
+        >>> normasbr.formatar_normativas_json(normas).splitlines()[:2]
+        ['{', '  "normas": [']
+    """
     return json.dumps(
         gerar_dicionario_norma(normas),
         ensure_ascii=False,
@@ -107,8 +119,20 @@ def formatar_normativas_json(normas: list[Normativa]):
     )
 
 
-def formatar_normativas_yml(normas: list[Normativa]):
-    """Serializa as normativas como YAML com ``{"normas": [...]}``."""
+def formatar_normativas_yml(normas: list[Normativa]) -> str:
+    """Serializa as normativas como YAML com ``{"normas": [...]}``.
+
+    Examples:
+        >>> import normasbr
+        >>> bruta = normasbr.NormativaBruta(
+        ...     texto="<p>LEI Nº 1, DE 2024<br>Dispõe sobre o exemplo.<br>"
+        ...     "Art. 1º Cria o exemplo.<br>§ 1º Com parágrafo.</p>",
+        ...     origem="lei",
+        ... )
+        >>> normas = normasbr.estruturar(normasbr.Segmentador().segmentar(normasbr.extrair_blocos(bruta)))
+        >>> normasbr.formatar_normativas_yml(normas).splitlines()[:3]
+        ['normas:', '-   classe: norma', '    nome: LEI Nº 1, DE 2024']
+    """
     return yaml.safe_dump(
         gerar_dicionario_norma(normas),
         allow_unicode=True,

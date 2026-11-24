@@ -2,7 +2,7 @@
 SRC := src
 TESTS := tests
 
-.PHONY: setup sync test test-cov cov-html lint format check typecheck
+.PHONY: setup sync test test-cov cov-html lint format check typecheck docs
 
 setup: ## cria venv e instala deps
 	uv venv
@@ -11,14 +11,14 @@ setup: ## cria venv e instala deps
 sync: ## sincroniza dependencias
 	uv pip sync pyproject.toml
 
-test: ## roda testes
-	uv run pytest -vv
+test: ## roda testes, incluindo os doctests da API
+	uv run python -m pytest --doctest-modules $(SRC)/normasbr $(TESTS) -vv
 
-test-cov: ## roda testes com relatorio de cobertura
-	uv run pytest --cov --cov-report=term-missing --no-cov-on-fail
+test-cov: ## roda testes com cobertura, incluindo os doctests
+	uv run python -m pytest --doctest-modules $(SRC)/normasbr $(TESTS) --cov --cov-report=term-missing --no-cov-on-fail
 
-cov-html: ## gera relatorio de cobertura em htmlcov/
-	uv run pytest --cov --cov-report=html --no-cov-on-fail
+cov-html: ## gera relatorio de cobertura em htmlcov/, incluindo os doctests
+	uv run python -m pytest --doctest-modules $(SRC)/normasbr $(TESTS) --cov --cov-report=html --no-cov-on-fail
 
 lint: ## checa lint e tipos (ruff + basedpyright)
 	uv run ruff check $(SRC) $(TESTS)
@@ -28,3 +28,6 @@ format: ## formata codigo
 	uv run ruff format $(SRC) $(TESTS)
 
 check: lint test ## roda tudo
+
+docs: ## serve a documentacao localmente
+	uv run --group docs mkdocs serve

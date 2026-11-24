@@ -1,13 +1,4 @@
-"""Erros públicos do normasbr.
-
-Todos herdam de :class:`ErroNormasbr`, então um chamador pode capturar apenas a
-base e tratar qualquer falha da biblioteca:
-
-    try:
-        normas = normasbr.processar("lei.pdf")
-    except normasbr.ErroNormasbr as erro:
-        print(erro)
-"""
+"""Erros públicos do normasbr; todos herdam de `ErroNormasbr`."""
 
 
 class ErroNormasbr(Exception):
