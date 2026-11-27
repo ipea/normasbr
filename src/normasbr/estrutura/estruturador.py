@@ -129,7 +129,7 @@ def melhor_pai(
 def obter_tipo_agrupador(texto: str) -> str:
     texto = strip_accents(texto)
     match = re.compile(
-        r"^(CAPITULO|LIVRO|PARTE|SECAO|SUB-?SECAO|TITULO)", re.IGNORECASE
+        r"^(CAPITULO|LIVRO|PARTE|SECAO|SUB-?SECAO|SUB-?TITULO|TITULO)", re.IGNORECASE
     ).search(texto)
 
     if match:
@@ -470,7 +470,14 @@ def estruturar(segmentos: list[Segmento], leniente: bool = False) -> list[Normat
             if isinstance(anterior, Agrupador):
                 anterior.texto = seg.texto
             else:
-                stack.append(Agrupador(id=seg.texto, texto=seg.texto, tipo="capitulo"))
+                novo = Agrupador(id=seg.texto, texto=seg.texto, tipo="capitulo")
+                # Um capítulo nomeado abrindo o corpo precisa entrar na árvore: o ramo
+                # acima só renomeia um agrupador já existente.
+                if isinstance(anterior, ElementoIntermediario) and aceita(
+                    anterior, novo
+                ):
+                    anterior.filhos.append(novo)
+                stack.append(novo)
             continue
 
         pos_bloco_alteracao = next(

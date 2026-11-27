@@ -8,7 +8,9 @@ from lxml import (
 
 from normasbr.ingestao.normativa_bruta import NormativaBruta
 
-BLOCK_TAGS = {"td", "p", "li", "blockquote", "h1", "h2", "h3", "h4"}
+# `dt`/`dd` entram porque páginas antigas geradas no FrontPage (ex.: Lei 2.889/1956)
+# trazem o título da norma dentro de um <dt>, fora de qualquer <p>.
+BLOCK_TAGS = {"td", "p", "li", "blockquote", "h1", "h2", "h3", "h4", "dt", "dd"}
 
 # Tags sem fechamento (void): não são empilhadas/alteradas pelo corretor.
 TAGS_VAZIAS = {
@@ -167,8 +169,45 @@ def _remover_fechamentos_orfaos(doc_html: str) -> str:
     return "".join(partes)
 
 
+# Comentários e declarações condicionais do Word (`<![if !mso]>`, `<![endif]>`) não
+# produzem conteúdo renderizado: viram texto no bloco (ou quebram o parser, porque
+# não são elementos XML) se não forem descartados antes.
+_RE_SEM_CONTEUDO = re.compile(r"<!--.*?-->|<!\[[^\]]*\]>", re.DOTALL)
+_RE_SCRIPT_OU_STYLE = re.compile(
+    r"<(script|style)\b[^>]*>.*?</\1\s*>", re.I | re.DOTALL
+)
+_RE_FECHO_DOCUMENTO = re.compile(r"</(?:body|html)\s*>", re.I)
+
+
+def _remover_sem_conteudo(doc_html: str) -> str:
+    return _RE_SEM_CONTEUDO.sub("", doc_html)
+
+
+def _remover_fecho_precoce(doc_html: str) -> str:
+    """Descarta `</body>`/`</html>` que aparecem antes do fim do conteúdo.
+
+    O parser do lxml encerra o documento no primeiro `</html>`, então as páginas do
+    Planalto (e os HTMLs exportados do Word), que fecham o documento no meio e seguem
+    imprimindo artigos, perdem todo o resto em silêncio.
+    """
+    protegidos = [m.span() for m in _RE_SCRIPT_OU_STYLE.finditer(doc_html)]
+    partes: list[str] = []
+    ultimo = 0
+    for m in _RE_FECHO_DOCUMENTO.finditer(doc_html):
+        if any(inicio <= m.start() < fim for inicio, fim in protegidos):
+            continue
+        if not doc_html[m.end() :].strip():
+            continue
+        partes.append(doc_html[ultimo : m.start()])
+        ultimo = m.end()
+    partes.append(doc_html[ultimo:])
+    return "".join(partes)
+
+
 def _corrigir_html_blocos(doc_html: str) -> str:
-    return _remover_fechamentos_orfaos(doc_html)
+    return _remover_fechamentos_orfaos(
+        _remover_fecho_precoce(_remover_sem_conteudo(doc_html))
+    )
 
 
 @dataclass
@@ -303,6 +342,11 @@ def extrair_caminho_tags(el):
 
 def comeca_com_riscado(el) -> bool:
     for node in el.iter():
+        # nós que não são elementos (comentário, instrução de processamento) não têm
+        # text_content() nem estilo
+        if not isinstance(node.tag, str):
+            continue
+
         # ignora o próprio elemento raiz
         if node is el:
             if node.text and node.text.strip():

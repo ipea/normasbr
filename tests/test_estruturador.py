@@ -141,3 +141,27 @@ def test_multiplas_normativas_em_sequencia():
     )
 
     assert [n.nome for n in normas] == ["LEI Nº 1", "LEI Nº 2"]
+
+
+def test_obter_tipo_agrupador_subtitulo():
+    assert obter_tipo_agrupador("SUBTÍTULO") == "subtitulo"
+    assert obter_tipo_agrupador("SUB-TÍTULO I") == "subtitulo"
+
+
+def test_capitulo_nomeado_abrindo_o_corpo_entra_na_norma():
+    normas = estruturar(
+        [
+            seg("TITULO_NORMATIVA", "DECRETO-LEI Nº 3.365"),
+            seg("EMENTA", "Dispõe sobre desapropriações."),
+            seg("DENOMINACAO_AGRUPADOR", "DISPOSIÇÕES PRELIMINARES"),
+            seg("ARTIGO", "Art. 1º A desapropriação regular-se-á por esta lei."),
+        ]
+    )
+
+    assert len(normas) == 1
+    capitulo = normas[0].filhos[0]
+    assert isinstance(capitulo, Agrupador)
+    assert capitulo.texto == "DISPOSIÇÕES PRELIMINARES"
+    artigo = capitulo.filhos[0]
+    assert isinstance(artigo, Dispositivo)
+    assert artigo.id == "1"

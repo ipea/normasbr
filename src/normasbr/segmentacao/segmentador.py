@@ -513,6 +513,13 @@ REGRAS_PADRAO = [
             r"^(LEI|DECRETO|EMENDA CONSTITUCIONAL|CONSTITUICAO DA REPUBLICA|MEDIDA PROVISORIA|PORTARIA|RESOLUCAO|INSTRUCAO NORMATIVA)\b"
         ),
     ),
+    # O Ato das Disposições Constitucionais Transitórias é impresso na mesma página da
+    # Constituição e reinicia a numeração dos artigos: é outra norma, não um agrupador.
+    # Ancorado na linha inteira para não casar citações no corpo da norma.
+    Regra(
+        "TITULO_NORMATIVA",
+        re.compile(r"^ATO DAS DISPOSICOES CONSTITUCIONAIS TRANSITORIAS$"),
+    ),
     Regra(
         "EMENTA",
         re.compile(
@@ -543,8 +550,11 @@ REGRAS_PADRAO = [
     Regra(
         "AGRUPADOR",
         # Forço tamanho reduzido intencionalmente para não capturar coisas demais.
+        # `SUB-?TITULO` antes de `TITULO`: o Código Civil tem LIVRO > TÍTULO > SUBTÍTULO
+        # > CAPÍTULO.
         re.compile(
-            r"^(CAPITULO|LIVRO|PARTE|SECAO|SUB-?SECAO|TITULO)( .{,10})?$", re.IGNORECASE
+            r"^(CAPITULO|LIVRO|PARTE|SECAO|SUB-?SECAO|SUB-?TITULO|TITULO)( .{,10})?$",
+            re.IGNORECASE,
         ),
     ),
     # Romano + tudo em maiúsculo
@@ -560,11 +570,16 @@ REGRAS_PADRAO = [
         ),
     ),
     Regra("CONSIDERANDO", re.compile(r"^(Considerando|CONSIDERANDO)\b")),
-    Regra("ARTIGO", re.compile(r"^Art\.")),
+    # Sem `re.IGNORECASE`: `art. 6º da Lei nº ...` no começo da linha é referência, não
+    # marcador. O ponto é opcional (algumas páginas imprimem `Art 1º`).
+    Regra("ARTIGO", re.compile(r"^(?:Art\.|Art\.?\s*\d)")),
     Regra("PARAGRAFO", re.compile(r"(^Paragrafo unico|^§)", re.IGNORECASE)),
     # Curiosamente, achei um caso de número romano de inciso que trocaram I -> l
     Regra("INCISO", re.compile(r"^[MDCLXVIl]+([-–][A-Z]{1,5})?\s?[-–]")),
-    Regra("ALINEA", re.compile(r"^[a-z]{1,5}([-–][A-Z0-9]{1,5})?\)")),
+    # `[a-z] ?\)` cobre a alínea de uma letra impressa com espaço antes do parêntese
+    # ("c ) os nascidos..."), sem aceitar `cargo )` — em PDF a quebra de linha pode
+    # colar uma palavra no parêntese da linha seguinte.
+    Regra("ALINEA", re.compile(r"^[a-z]{1,5}([-–][A-Z0-9]{1,5})?\)|^[a-z] ?\)")),
     # Tem que ter o espaço em branco aqui senão ele considera que alguns números no início da linha (ex: 1.000)
     # são continuações itens
     Regra("ITEM", re.compile(r"^[0-9]{1,5}([-–][A-Z]{1,5})?\.\s")),
@@ -641,6 +656,11 @@ REGRAS_PADRAO = [
     Regra(
         "PREAMBULO",
         re.compile(r"^(Decretam?|Resolvem?(,? Ad Referendum)?)", re.IGNORECASE),
+    ),
+    # Preâmbulo da Constituição de 1988: texto fixo, não cai nas expressões acima.
+    Regra(
+        "PREAMBULO",
+        re.compile(r"^Nos, representantes do povo brasileiro"),
     ),
 ]
 

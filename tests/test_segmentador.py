@@ -134,3 +134,51 @@ def test_pode_ter_continuacao_depende_do_tipo():
 
 def test_strip_accents():
     assert strip_accents("Seção Artículo") == "Secao Articulo"
+
+
+def test_classifica_artigo_sem_ponto():
+    segs = segmentar("Art 1º É declarada extinta a participação do Estado.")
+
+    assert segs[0].tipo == "ARTIGO"
+
+
+def test_referencia_a_artigo_nao_e_marcador():
+    segs = segmentar("art. 6º da Lei nº 8.742, de 1993")
+
+    assert segs[0].tipo == "DESCONHECIDO"
+
+
+def test_classifica_subtitulo_como_agrupador():
+    segs = segmentar("SUBTÍTULO I")
+
+    assert segs[0].tipo == "AGRUPADOR"
+
+
+def test_adct_inicia_nova_norma():
+    segs = segmentar("ATO DAS DISPOSIÇÕES CONSTITUCIONAIS TRANSITÓRIAS")
+
+    assert segs[0].tipo == "TITULO_NORMATIVA"
+
+
+def test_citacao_ao_adct_nao_inicia_nova_norma():
+    segs = segmentar(
+        "Art. 3º O Ato das Disposições Constitucionais Transitórias passa a vigorar"
+    )
+
+    assert segs[0].tipo == "ARTIGO"
+
+
+def test_classifica_alinea_com_espaco_antes_do_parentese():
+    segs = segmentar(
+        "c ) os nascidos no estrangeiro, de pai brasileiro ou mãe brasileira"
+    )
+
+    assert segs[0].tipo == "ALINEA"
+
+
+def test_classifica_preambulo_da_constituicao():
+    segs = segmentar(
+        "Nós, representantes do povo brasileiro, reunidos em Assembléia Nacional Constituinte"
+    )
+
+    assert segs[0].tipo == "PREAMBULO"

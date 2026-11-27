@@ -90,3 +90,41 @@ def test_origem_e_caminho_propagados():
 
     assert blocos[0].origem == "lei.htm"
     assert blocos[0].caminho == ["html", "body", "div"]
+
+
+def test_dt_e_dd_viram_blocos():
+    html = "<dl><dt>LEI Nº 2.889, DE 1956</dt><dd>Dispõe sobre o crime.</dd></dl>"
+    blocos = extrair_blocos(bruta(html))
+
+    assert [b.texto for b in blocos] == [
+        "LEI Nº 2.889, DE 1956",
+        "Dispõe sobre o crime.",
+    ]
+
+
+def test_comentario_html_nao_quebra_nem_entra_no_texto():
+    html = "<p><!-- comentário -->Art. 1º Fica criada a comissão.</p>"
+    blocos = extrair_blocos(bruta(html))
+
+    assert [b.texto for b in blocos] == ["Art. 1º Fica criada a comissão."]
+
+
+def test_declaracao_condicional_do_word_e_descartada():
+    html = "<p><![if !mso]><![endif]><font>Art. 1º Fica instituído.</font></p>"
+    blocos = extrair_blocos(bruta(html))
+
+    assert [b.texto for b in blocos] == ["Art. 1º Fica instituído."]
+
+
+def test_conteudo_apos_fechamento_precoce_do_documento_e_preservado():
+    html = "<html><body><p>Art. 1º</p></body></html><p>Art. 2º</p>"
+    blocos = extrair_blocos(bruta(html))
+
+    assert [b.texto for b in blocos] == ["Art. 1º", "Art. 2º"]
+
+
+def test_fechamento_final_do_documento_nao_entra_no_texto():
+    html = "<html><body><p>Art. 1º</p></body></html>"
+    blocos = extrair_blocos(bruta(html))
+
+    assert [b.texto for b in blocos] == ["Art. 1º"]
