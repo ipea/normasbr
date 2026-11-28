@@ -13,6 +13,11 @@ jobs:
       contents: write
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Create GitHub Release
         run: gh release create "$GITHUB_REF_NAME" \
           --title "$GITHUB_REF_NAME" \
