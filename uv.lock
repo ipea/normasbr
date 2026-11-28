@@ -687,7 +687,7 @@ wheels = [
 
 [[package]]
 name = "normasbr"
-version = "0.0.3b0"
+version = "0.0.4"
 source = { editable = "." }
 dependencies = [
     { name = "dotenv" },
